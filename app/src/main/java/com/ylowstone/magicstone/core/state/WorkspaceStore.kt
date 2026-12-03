@@ -4,10 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ylowstone.magicstone.core.crypto.VaultConfig
+import com.ylowstone.magicstone.core.engine.BackupManager
 import com.ylowstone.magicstone.core.engine.RestoredBackup
 import com.ylowstone.magicstone.core.model.MediaKind
 import com.ylowstone.magicstone.core.model.PlaylistEntry
 import com.ylowstone.magicstone.core.model.SlotHealthStatus
+import com.ylowstone.magicstone.core.model.VercelEnvMeta
 import com.ylowstone.magicstone.core.model.WorkspaceConfig
 import com.ylowstone.magicstone.core.network.VercelApiClient
 import com.ylowstone.magicstone.core.network.XtreamHubClient
@@ -87,6 +89,46 @@ class WorkspaceStore {
 
     val pendingChangeCount: Int
         get() = computeDiffLines().size
+
+    /**
+     * Kembalikan map Env Var yang berubah (atau seluruh key utama jika forceAll = true).
+     */
+    fun buildEnvUpdates(forceAll: Boolean = false): Map<String, String> {
+        val base = remote
+        val updates = LinkedHashMap<String, String>()
+
+        val draftPlaylistsJson = PlaylistEntry.encodeList(draft.playlists)
+        if (forceAll || base == null || draft.playlists != base.playlists) {
+            if (draft.playlists.isNotEmpty()) {
+                updates["PLAYLISTS_JSON"] = draftPlaylistsJson
+            }
+        }
+        if (forceAll || base == null || draft.defaultUserAgent != base.defaultUserAgent) {
+            if (draft.defaultUserAgent.isNotBlank()) {
+                updates["DEFAULT_USER_AGENT"] = draft.defaultUserAgent
+            }
+        }
+        if (forceAll || base == null || draft.adminPin != base.adminPin) {
+            if (draft.adminPin.isNotBlank()) {
+                updates["ADMIN_PIN"] = draft.adminPin
+            }
+        }
+        if (forceAll || base == null || draft.userPin != base.userPin) {
+            if (draft.userPin.isNotBlank()) {
+                updates["USER_PIN"] = draft.userPin
+            }
+        }
+        return updates
+    }
+
+    fun markDraftAsSynced(updatedMeta: Map<String, VercelEnvMeta>) {
+        val synced = draft.copy(
+            envMetaByKey = updatedMeta,
+            lastSyncedWib = BackupManager.nowWibDisplay()
+        )
+        draft = synced
+        remote = synced
+    }
 
     suspend fun syncFromVercel(vaultConfig: VaultConfig): Result<WorkspaceConfig> {
         isSyncing = true

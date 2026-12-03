@@ -1,26 +1,15 @@
 package com.ylowstone.magicstone
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Build
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,21 +29,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ylowstone.magicstone.core.crypto.TokenVault
-import com.ylowstone.magicstone.core.crypto.VaultConfig
 import com.ylowstone.magicstone.core.state.WorkspaceStore
-import com.ylowstone.magicstone.core.ui.MagicCard
 import com.ylowstone.magicstone.core.ui.MagicColors
 import com.ylowstone.magicstone.core.ui.StatusPill
+import com.ylowstone.magicstone.feature.deploy.DeployScreen
+import com.ylowstone.magicstone.feature.deploy.DeployStateHolder
 import com.ylowstone.magicstone.feature.hub.CategoryFilterScreen
 import com.ylowstone.magicstone.feature.hub.HubScreen
+import com.ylowstone.magicstone.feature.patcher.PatcherScreen
+import com.ylowstone.magicstone.feature.patcher.PatcherStateHolder
 import com.ylowstone.magicstone.feature.scanner.ScannerScreen
 import com.ylowstone.magicstone.feature.scanner.ScannerStateHolder
 import com.ylowstone.magicstone.feature.vault.VaultScreen
@@ -63,52 +52,12 @@ import kotlinx.coroutines.launch
 enum class MagicTab(
     val label: String,
     val title: String,
-    val icon: ImageVector,
-    val phaseBadge: String,
-    val summary: String,
-    val checklist: List<String>
+    val icon: ImageVector
 ) {
-    SCANNER(
-        label = "Scanner",
-        title = "Xtream Scanner",
-        icon = Icons.Rounded.Search,
-        phaseBadge = "Aktif",
-        summary = "Scanner paralel pengganti ylowstone.sh + Stealth Byte-Level Stream Tester + 1-Tap ke Hub.",
-        checklist = emptyList()
-    ),
-    HUB(
-        label = "Hub",
-        title = "Virtual Hub & Filter",
-        icon = Icons.Rounded.Menu,
-        phaseBadge = "Aktif",
-        summary = "Kendali penuh Wadah Induk (BANGKIT), anak mergeInto, 2 Filter Pemecah Ketat, UA/PIN & Backup WIB.",
-        checklist = emptyList()
-    ),
-    DEPLOY(
-        label = "Deploy",
-        title = "Vercel 1-Klik Deploy",
-        icon = Icons.Rounded.PlayArrow,
-        phaseBadge = "Push di Fase 4",
-        summary = "Preview diff perubahan Staging Draft sudah aktif. Eksekusi PATCH Env Var & Redeploy Production turun di Fase 4.",
-        checklist = listOf(
-            "Diff Viewer real-time dari semua editan di Tab Hub & Scanner",
-            "Validasi struktur JSON + auto-snapshot WIB sebelum menimpa env lama",
-            "Update env var & pantau status build Vercel (BUILDING -> READY)"
-        )
-    ),
-    PATCHER(
-        label = "Patcher",
-        title = "GitHub ZIP Patcher",
-        icon = Icons.Rounded.Build,
-        phaseBadge = "Siap di Fase 4",
-        summary = "Lempar ZIP patch ke liveforever24/ylowstonetv lewat GitHub Git Data API.",
-        checklist = listOf(
-            "Pilih .zip dari Download, ekstrak 100% di memori RAM (anti Zip-Slip)",
-            "Preview daftar file yang berubah + Smart CI Detector",
-            "Toggle [skip ci] untuk edit backend Vercel (0 kuota build APK)",
-            "Commit atomik: 1 ZIP = 1 Commit = 1x Build (atau 0 Build)"
-        )
-    )
+    SCANNER("Scanner", "Xtream Scanner", Icons.Rounded.Search),
+    HUB("Hub", "Virtual Hub & Filter", Icons.Rounded.Menu),
+    DEPLOY("Deploy", "Vercel 1-Klik Deploy", Icons.Rounded.PlayArrow),
+    PATCHER("Patcher", "GitHub ZIP Patcher", Icons.Rounded.Build)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,6 +67,8 @@ fun MagicstoneApp(vault: TokenVault) {
     val snackbarHostState = remember { SnackbarHostState() }
     val store = remember { WorkspaceStore() }
     val scannerState = remember { ScannerStateHolder() }
+    val deployState = remember { DeployStateHolder() }
+    val patcherState = remember { PatcherStateHolder() }
 
     var vaultConfig by remember { mutableStateOf(vault.load()) }
     var activeTab by remember { mutableStateOf(MagicTab.SCANNER) }
@@ -279,181 +230,21 @@ fun MagicstoneApp(vault: TokenVault) {
                 onShowMessage = ::showMessage,
                 modifier = Modifier.padding(innerPadding)
             )
-            MagicTab.DEPLOY -> DeployPreviewBody(
+            MagicTab.DEPLOY -> DeployScreen(
+                deployState = deployState,
                 store = store,
                 vaultConfig = vaultConfig,
                 onOpenVault = { showVault = true },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
+                onShowMessage = ::showMessage,
+                modifier = Modifier.padding(innerPadding)
             )
-            MagicTab.PATCHER -> TabRoadmapBody(
-                tab = activeTab,
+            MagicTab.PATCHER -> PatcherScreen(
+                patcherState = patcherState,
                 vaultConfig = vaultConfig,
                 onOpenVault = { showVault = true },
-                scrollable = true,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
+                onShowMessage = ::showMessage,
+                modifier = Modifier.padding(innerPadding)
             )
-        }
-    }
-}
-
-@Composable
-private fun DeployPreviewBody(
-    store: WorkspaceStore,
-    vaultConfig: VaultConfig,
-    onOpenVault: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val diffs = store.computeDiffLines()
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        MagicCard(
-            borderColor = if (diffs.isNotEmpty()) MagicColors.AmberAccent.copy(alpha = 0.5f) else MagicColors.BorderSubtle
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Staging Draft Diff",
-                    color = MagicColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
-                StatusPill(
-                    text = "${diffs.size} Perubahan",
-                    accentColor = if (diffs.isNotEmpty()) MagicColors.AmberAccent else MagicColors.EmeraldOk,
-                    backgroundColor = if (diffs.isNotEmpty()) MagicColors.AmberSoft else MagicColors.EmeraldSoft
-                )
-            }
-
-            if (!store.hasLoadedRemote) {
-                Text(
-                    text = "Tarik data dulu di Tab Hub (Sync Pull Vercel) untuk melihat diff terhadap production.",
-                    color = MagicColors.TextSecondary,
-                    fontSize = 13.sp
-                )
-            } else if (diffs.isEmpty()) {
-                Text(
-                    text = "Draft lokal 100% sama dengan production Vercel (${vaultConfig.vercelProjectId}).",
-                    color = MagicColors.EmeraldOk,
-                    fontSize = 13.sp
-                )
-            } else {
-                diffs.forEach { line ->
-                    Text(
-                        text = line,
-                        color = when {
-                            line.startsWith("+") -> MagicColors.EmeraldOk
-                            line.startsWith("-") -> MagicColors.DangerRed
-                            else -> MagicColors.AmberAccent
-                        },
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp
-                    )
-                }
-            }
-        }
-
-        TabRoadmapBody(
-            tab = MagicTab.DEPLOY,
-            vaultConfig = vaultConfig,
-            onOpenVault = onOpenVault,
-            scrollable = false
-        )
-    }
-}
-
-@Composable
-private fun TabRoadmapBody(
-    tab: MagicTab,
-    vaultConfig: VaultConfig,
-    onOpenVault: () -> Unit,
-    scrollable: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val finalModifier = if (scrollable) {
-        modifier
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-    } else {
-        modifier
-    }
-
-    Column(
-        modifier = finalModifier,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        MagicCard {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = tab.title,
-                    color = MagicColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 16.sp
-                )
-                StatusPill(
-                    text = tab.phaseBadge,
-                    accentColor = MagicColors.SkyInfo,
-                    backgroundColor = Color(0x2638BDF8)
-                )
-            }
-
-            Text(
-                text = tab.summary,
-                color = MagicColors.TextSecondary,
-                fontSize = 13.sp,
-                lineHeight = 19.sp
-            )
-
-            tab.checklist.forEach { item ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Text(
-                        text = "•",
-                        color = MagicColors.AmberAccent,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                    Text(
-                        text = item,
-                        color = MagicColors.TextPrimary,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp
-                    )
-                }
-            }
-
-            if (!vaultConfig.isFullyReady) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Button(
-                    onClick = onOpenVault,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MagicColors.AmberAccent,
-                        contentColor = Color.Black
-                    )
-                ) {
-                    Icon(Icons.Rounded.Lock, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Buka Token Vault", fontWeight = FontWeight.Bold)
-                }
-            }
         }
     }
 }
