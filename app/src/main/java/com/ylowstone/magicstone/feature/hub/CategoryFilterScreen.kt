@@ -285,7 +285,7 @@ fun CategoryFilterScreen(
                             fontSize = 13.sp
                         )
                         Text(
-                            text = if (activeSelected.isEmpty()) "Akan ditulis ["__NONE__"]" else "Siap masuk Staging Draft",
+                            text = if (activeSelected.isEmpty()) "Akan ditulis [\"__NONE__\"]" else "Siap masuk Staging Draft",
                             color = MagicColors.TextMuted,
                             fontSize = 11.sp
                         )
@@ -547,8 +547,7 @@ fun CategoryFilterScreen(
                 ) {
                     MappingBlock(
                         title = "1. Region Wajib Lolos (4 Negara)",
-                        body = CategoryFilterEngine.ALLOWED_REGIONS_DISPLAY.joinToString("
-")
+                        body = CategoryFilterEngine.ALLOWED_REGIONS_DISPLAY.joinToString("\n")
                     )
                     MappingBlock(
                         title = "2. Filter Live TV - Broadcaster Populer EN",

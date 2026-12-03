@@ -634,9 +634,7 @@ fun HubScreen(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "Total kategori aktif: ${audit.totalActiveCategories}
-Terdeteksi Adult (disaring di USER_PIN): ${audit.adultCategoriesBlockedForUser.size}
-Terlihat di USER_PIN: ${audit.safeCategoriesVisibleToUser}",
+                        text = "Total kategori aktif: ${audit.totalActiveCategories}\nTerdeteksi Adult (disaring di USER_PIN): ${audit.adultCategoriesBlockedForUser.size}\nTerlihat di USER_PIN: ${audit.safeCategoriesVisibleToUser}",
                         color = MagicColors.TextSecondary,
                         fontSize = 12.sp
                     )
