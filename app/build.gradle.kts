@@ -13,8 +13,14 @@ android {
         applicationId = "com.ylowstone.magicstone"
         minSdk = 29
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.0-fase4"
+        versionCode = 5
+        versionName = "1.0.0"
+
+        resourceConfigurations += listOf("en", "in", "id")
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     val ksPath = System.getenv("MS_KEYSTORE_PATH")
@@ -35,6 +41,8 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            isDebuggable = false
+            isCrunchPngs = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -71,7 +79,9 @@ android {
                 "/META-INF/DEPENDENCIES",
                 "/META-INF/LICENSE*",
                 "/META-INF/NOTICE*",
-                "DebugProbesKt.bin"
+                "/META-INF/*.version",
+                "DebugProbesKt.bin",
+                "kotlin-tooling-metadata.json"
             )
         }
     }
