@@ -13,8 +13,8 @@ android {
         applicationId = "com.ylowstone.magicstone"
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.0-fase2"
+        versionCode = 3
+        versionName = "1.0.0-fase3"
     }
 
     val ksPath = System.getenv("MS_KEYSTORE_PATH")

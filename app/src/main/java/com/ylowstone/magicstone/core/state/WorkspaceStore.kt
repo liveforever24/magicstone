@@ -122,6 +122,35 @@ class WorkspaceStore {
         draft = draft.copy(playlists = draft.playlists + entry)
     }
 
+    fun addSlotReturningIndex(entry: PlaylistEntry): Int {
+        val next = draft.playlists + entry
+        draft = draft.copy(playlists = next)
+        return next.lastIndex
+    }
+
+    fun swapChildSlot(
+        targetIndex: Int,
+        newUrl: String,
+        newUsername: String,
+        newPassword: String,
+        newUserAgent: String,
+        overrideLive: List<String>? = null,
+        overrideVod: List<String>? = null,
+        overrideSeries: List<String>? = null
+    ) {
+        val existing = draft.playlists.getOrNull(targetIndex) ?: return
+        val swapped = existing.copy(
+            url = newUrl.trim(),
+            username = newUsername.trim(),
+            password = newPassword.trim(),
+            userAgent = newUserAgent.trim().ifBlank { existing.userAgent },
+            liveCategories = overrideLive ?: existing.liveCategories,
+            movieCategories = overrideVod ?: existing.movieCategories,
+            seriesCategories = overrideSeries ?: existing.seriesCategories
+        )
+        updateSlot(targetIndex, swapped)
+    }
+
     fun removeSlot(index: Int) {
         if (index !in draft.playlists.indices) return
         val mutable = draft.playlists.toMutableList()

@@ -55,6 +55,8 @@ import com.ylowstone.magicstone.core.ui.MagicColors
 import com.ylowstone.magicstone.core.ui.StatusPill
 import com.ylowstone.magicstone.feature.hub.CategoryFilterScreen
 import com.ylowstone.magicstone.feature.hub.HubScreen
+import com.ylowstone.magicstone.feature.scanner.ScannerScreen
+import com.ylowstone.magicstone.feature.scanner.ScannerStateHolder
 import com.ylowstone.magicstone.feature.vault.VaultScreen
 import kotlinx.coroutines.launch
 
@@ -70,14 +72,9 @@ enum class MagicTab(
         label = "Scanner",
         title = "Xtream Scanner",
         icon = Icons.Rounded.Search,
-        phaseBadge = "Siap di Fase 3",
-        summary = "Pengganti ylowstone.sh berbasis coroutine paralel tanpa Termux.",
-        checklist = listOf(
-            "Paste link Xtream / impor .txt langsung dari folder Download",
-            "Cek status Active/Expired, slot active/max, ping TTFB & jumlah kategori",
-            "Stealth Byte-Level Stream Probe (cek real video stream tanpa ExoPlayer)",
-            "1-Tap kirim akun sehat jadi anak mergeInto atau tukar anak rusak"
-        )
+        phaseBadge = "Aktif",
+        summary = "Scanner paralel pengganti ylowstone.sh + Stealth Byte-Level Stream Tester + 1-Tap ke Hub.",
+        checklist = emptyList()
     ),
     HUB(
         label = "Hub",
@@ -120,9 +117,10 @@ fun MagicstoneApp(vault: TokenVault) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val store = remember { WorkspaceStore() }
+    val scannerState = remember { ScannerStateHolder() }
 
     var vaultConfig by remember { mutableStateOf(vault.load()) }
-    var activeTab by remember { mutableStateOf(MagicTab.HUB) }
+    var activeTab by remember { mutableStateOf(MagicTab.SCANNER) }
     var showVault by remember { mutableStateOf(false) }
     var filterSlotIndex by remember { mutableStateOf<Int?>(null) }
 
@@ -266,6 +264,13 @@ fun MagicstoneApp(vault: TokenVault) {
         }
     ) { innerPadding ->
         when (activeTab) {
+            MagicTab.SCANNER -> ScannerScreen(
+                scannerState = scannerState,
+                store = store,
+                onOpenCategoryFilter = { idx -> filterSlotIndex = idx },
+                onShowMessage = ::showMessage,
+                modifier = Modifier.padding(innerPadding)
+            )
             MagicTab.HUB -> HubScreen(
                 store = store,
                 vaultConfig = vaultConfig,
@@ -282,7 +287,7 @@ fun MagicstoneApp(vault: TokenVault) {
                     .fillMaxSize()
                     .padding(innerPadding)
             )
-            else -> TabRoadmapBody(
+            MagicTab.PATCHER -> TabRoadmapBody(
                 tab = activeTab,
                 vaultConfig = vaultConfig,
                 onOpenVault = { showVault = true },
