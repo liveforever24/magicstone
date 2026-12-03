@@ -1,7 +1,14 @@
 package com.ylowstone.magicstone
 
+import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -10,6 +17,8 @@ import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -21,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -29,8 +39,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,7 +74,12 @@ enum class MagicTab(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MagicstoneApp(vault: TokenVault) {
+fun MagicstoneApp(
+    vault: TokenVault,
+    hasStoragePermission: Boolean = true,
+    onRequestStoragePermission: () -> Unit = {}
+) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val store = remember { WorkspaceStore() }
@@ -74,12 +91,15 @@ fun MagicstoneApp(vault: TokenVault) {
     var activeTab by remember { mutableStateOf(MagicTab.SCANNER) }
     var showVault by remember { mutableStateOf(false) }
     var filterSlotIndex by remember { mutableStateOf<Int?>(null) }
+    var showExitDraftGuard by remember { mutableStateOf(false) }
+    var storagePromptDismissed by remember { mutableStateOf(false) }
 
     fun showMessage(msg: String) {
         scope.launch { snackbarHostState.showSnackbar(msg) }
     }
 
     if (showVault) {
+        BackHandler { showVault = false }
         VaultScreen(
             initialConfig = vaultConfig,
             onSave = { updated ->
@@ -98,6 +118,7 @@ fun MagicstoneApp(vault: TokenVault) {
     filterSlotIndex?.let { idx ->
         val slot = store.draft.playlists.getOrNull(idx)
         if (slot != null) {
+            BackHandler { filterSlotIndex = null }
             CategoryFilterScreen(
                 slot = slot,
                 defaultUserAgent = store.draft.defaultUserAgent,
@@ -115,6 +136,10 @@ fun MagicstoneApp(vault: TokenVault) {
     }
 
     val pendingCount = store.pendingChangeCount
+
+    BackHandler(enabled = pendingCount > 0) {
+        showExitDraftGuard = true
+    }
 
     Scaffold(
         containerColor = MagicColors.AmoledBlack,
@@ -178,6 +203,42 @@ fun MagicstoneApp(vault: TokenVault) {
                         Spacer(modifier = Modifier.width(10.dp))
                     }
                 )
+                if (!hasStoragePermission) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MagicColors.AmberSoft)
+                            .clickable(onClick = onRequestStoragePermission)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Warning,
+                                contentDescription = null,
+                                tint = MagicColors.AmberAccent
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Izin penyimpanan belum aktif • Tap untuk buka akses file Download",
+                                color = MagicColors.TextPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Izinkan",
+                            color = MagicColors.AmberAccent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
                 HorizontalDivider(color = MagicColors.BorderSubtle, thickness = 0.8.dp)
             }
         },
@@ -246,5 +307,83 @@ fun MagicstoneApp(vault: TokenVault) {
                 modifier = Modifier.padding(innerPadding)
             )
         }
+    }
+
+    // Dialog minta izin lokasi penyimpanan otomatis saat pertama dibuka jika belum diizinkan
+    if (!hasStoragePermission && !storagePromptDismissed) {
+        AlertDialog(
+            onDismissRequest = { storagePromptDismissed = true },
+            containerColor = MagicColors.CardElevated,
+            title = {
+                Text(
+                    text = "Izin Lokasi Penyimpanan",
+                    color = MagicColors.TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Magicstone butuh izin akses penyimpanan agar bisa langsung membaca file .txt / .zip patch dari folder Download dan menyimpan Backup JSON WIB dengan lancar.",
+                    color = MagicColors.TextSecondary,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        storagePromptDismissed = true
+                        onRequestStoragePermission()
+                    }
+                ) {
+                    Text("Izinkan Sekarang", color = MagicColors.AmberAccent, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { storagePromptDismissed = true }) {
+                    Text("Nanti", color = MagicColors.TextSecondary)
+                }
+            }
+        )
+    }
+
+    if (showExitDraftGuard) {
+        AlertDialog(
+            onDismissRequest = { showExitDraftGuard = false },
+            containerColor = MagicColors.CardElevated,
+            title = {
+                Text(
+                    text = "Draft Belum Di-Deploy",
+                    color = MagicColors.TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Masih ada $pendingCount perubahan di Staging Draft yang belum dikirim ke Vercel. Yakin mau keluar?",
+                    color = MagicColors.TextSecondary,
+                    fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showExitDraftGuard = false
+                        (context as? Activity)?.finish()
+                    }
+                ) {
+                    Text("Tetap Keluar", color = MagicColors.DangerRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showExitDraftGuard = false
+                        activeTab = MagicTab.DEPLOY
+                    }
+                ) {
+                    Text("Ke Tab Deploy", color = MagicColors.AmberAccent, fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 }

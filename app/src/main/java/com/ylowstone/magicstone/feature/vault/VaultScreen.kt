@@ -1,7 +1,5 @@
 package com.ylowstone.magicstone.feature.vault
 
-import android.app.Activity
-import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,7 +36,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -70,18 +66,8 @@ fun VaultScreen(
     onClearSecrets: () -> Unit,
     onClose: () -> Unit
 ) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-
-    // Kunci layar dari screenshot & recent apps selama di Vault
-    DisposableEffect(Unit) {
-        val window = (context as? Activity)?.window
-        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose {
-            window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
-    }
 
     var vercelToken by remember(initialConfig) { mutableStateOf(initialConfig.vercelToken) }
     var vercelProjectId by remember(initialConfig) { mutableStateOf(initialConfig.vercelProjectId) }
@@ -136,7 +122,7 @@ fun VaultScreen(
                                 fontSize = 18.sp
                             )
                             Text(
-                                text = "AES-256-GCM • Anti-SS Aktif",
+                                text = "AES-256-GCM • Enkripsi Lokal",
                                 color = MagicColors.EmeraldOk,
                                 fontSize = 11.sp
                             )
@@ -163,7 +149,6 @@ fun VaultScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Card Vercel API
             MagicCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -244,7 +229,6 @@ fun VaultScreen(
                 }
             }
 
-            // Card GitHub API
             MagicCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -338,7 +322,6 @@ fun VaultScreen(
                 }
             }
 
-            // Save & Clear Buttons
             Button(
                 onClick = {
                     onSave(currentDraft())

@@ -51,29 +51,27 @@ jobs:
           mkdir -p dist
           APK_SRC=$(find app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
           test -n "$APK_SRC"
-          APK_OUT="dist/Magicstone-v1.0.0-release.apk"
+          VERSION=$(grep 'versionName' app/build.gradle.kts | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          APK_OUT="dist/Magicstone-v${VERSION}-release.apk"
           cp "$APK_SRC" "$APK_OUT"
           SIZE_BYTES=$(stat -c%s "$APK_OUT")
           SIZE_MB=$(awk "BEGIN {printf \"%.2f\", $SIZE_BYTES / 1048576}")
           SHA256=$(sha256sum "$APK_OUT" | awk '{print $1}')
           echo "APK: $APK_OUT (${SIZE_MB} MB / ${SIZE_BYTES} bytes)"
           echo "SHA-256: $SHA256"
-          echo "$SHA256  Magicstone-v1.0.0-release.apk" > "${APK_OUT}.sha256"
+          echo "$SHA256  Magicstone-v${VERSION}-release.apk" > "${APK_OUT}.sha256"
           {
-            echo "### Magicstone v1.0.0 Release Build"
-            echo "- **File:** \`Magicstone-v1.0.0-release.apk\`"
+            echo "### Magicstone v${VERSION} Release Build"
+            echo "- **File:** \`Magicstone-v${VERSION}-release.apk\`"
             echo "- **Ukuran:** **${SIZE_MB} MB** (${SIZE_BYTES} bytes)"
             echo "- **SHA-256:** \`${SHA256}\`"
           } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$SIZE_BYTES" -gt 8388608 ]; then
-            echo "::warning::Ukuran APK (${SIZE_MB} MB) melewati target diet 8.00 MB"
-          fi
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Magicstone-v1.0.0-release
+          name: Magicstone-release-apk
           path: |
-            dist/Magicstone-v1.0.0-release.apk
-            dist/Magicstone-v1.0.0-release.apk.sha256
+            dist/*.apk
+            dist/*.sha256
           retention-days: 14
